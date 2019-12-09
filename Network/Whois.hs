@@ -1,137 +1,211 @@
-module Network.Whois (
-  WhoisServer (..)
-  , serverFor
-  , whois
-  , whois1
-) where
+{-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE RecordWildCards #-}
+{-# LANGUAGE TemplateHaskell #-}
 
-import Control.Exception (bracket)
-import Control.Monad (liftM2)
-import Data.Char (toLower)
-import qualified Data.ByteString.Char8 as BS
-import Data.List (isInfixOf)
-import Data.List.Split (splitOn)
-import Network.Socket
-  ( AddrInfo (..)
-  , SocketType (Stream)
-  , close
-  , connect
-  , defaultHints
-  , getAddrInfo
-  , socket
-  )
-import qualified Network.Socket.ByteString as NSB
-import Network.URI (isIPv6address, isIPv4address)
-import System.IO.Error (tryIOError)
+-- |
+-- Module: Network.Whois.Internal
+--
+-- A simple network WHOIS client that provides information about the ownership
+-- of IP addresses and domain names. This module provides the internals for the
+-- 'Network.Whois' module.
 
-data WhoisServer = WhoisServer {
-  hostname :: String
-  , port :: Int
-  , query :: String
-} deriving (Show, Eq)
+module Network.Whois.Internal where
 
--- | The default port on which to connect to whois servers
-defaultPort :: Int
-defaultPort = 43
+import System.IO
 
--- | The default query to send to whois servers, followed by the domain name.
-defaultQuery :: String
-defaultQuery = ""
+import Control.Monad.IO.Class (MonadIO)
+import qualified Control.Exception as E
 
--- | Determines whether or not a given string is a valid IPv4 or IPv6 address.
-isIpAddress :: String -> Bool
-isIpAddress = liftM2 (||) isIPv4address isIPv6address
+import qualified Data.ByteString.Char8 as C
+import           Data.ByteString.Char8 (ByteString)
+import           Data.Char (toLower, isSpace)
+import           Data.FileEmbed (embedStringFile)
+import           Data.List (dropWhileEnd, isPrefixOf)
+import           Data.List.Split (splitOn)
+import           Network.Socket (HostName, PortNumber, Socket, SocketType(..),
+                                 AddrInfo(..), getAddrInfo, withSocketsDo,
+                                 close, defaultHints, socket, connect)
+import           Network.Socket.ByteString (recv, sendAll)
+import           Network.URI (isIPv6address, isIPv4address)
 
-{-|
-  Given an IP address or domain name, attempt to figure out which whois server
-  to use. If we're given a domain name, this is (except in some special cases)
-  usually \<tld\>.whois-servers.net. If we're given an IP address, we default to
-  a transient server (ARIN), which can give us referral servers to try.
+-- | A WHOIS server is characterised by a 'HostName' and a 'PortNumber' to
+-- which one connects and queries about an IP address or domain name. WHOIS
+-- servers support many non-standard queries and some WHOIS servers don't
+-- appear to respond meaningfully unless queried properly.
+data WhoisServer = WhoisServer
+  { whoisHostName   :: HostName
+  , whoisPortNumber :: PortNumber
+  , whoisQuery      :: ByteString
+  } deriving (Show, Eq)
 
-  > serverFor "192.0.2.123"            -- WhoisServer "whois.arin.net" 43 "n + "
--}
-serverFor :: String -> Maybe WhoisServer
-serverFor a
-  | isIpAddress a     = server "whois.arin.net" "n + "
-  | "." `isInfixOf` a = findServer
-  | otherwise         = Nothing
+-- | A WHOIS request may fail for the following reasons.
+data WhoisError =
+    -- | The input 'HostName' is not a valid IP address and does not have a
+    -- recognizable TLD from which to derive a WHOIS server.
+    UnknownWhoisServer
+    -- | The input 'HostName' has a TLD which is known not to have a WHOIS
+    -- server.  (Marked 'NONE' in 'tld_serv_list'.)
+  | NoWhoisServer
+    -- | The input 'HostName' has a TLD which only allows WHOIS via a web
+    -- service (marked 'WEB' in 'tld_serv_list').
+  | WebOnlyWhoisServer String
+    -- | The input 'HostName' has a network protocol that is not supported in
+    -- this client library. See 'isUnsupported'.
+  | UnsupportedWhoisServer
+  deriving (Show, Eq)
+
+-- |
+-- Perform a WHOIS lookup, giving either a 'WhoisError' or the 'ByteString'
+-- body of the WHOIS response.
+--
+-- Examples:
+--
+-- > runWhoisClient "192.168.0.1"
+-- > runWhoisClient "haskell.org"
+-- > runWhoisClient "horse"
+runWhoisClient :: HostName -> IO (Either WhoisError ByteString)
+runWhoisClient hostName =
+  case whoisServerFor hostName of
+    Right ws -> Right <$> runWhoisClient' hostName ws
+    Left err -> pure (Left err)
+
+-- | Perform a WHOIS lookup with a specific 'WhoisServer'.
+--
+-- /(This function may change signature.)/
+runWhoisClient' :: HostName -> WhoisServer -> IO ByteString
+runWhoisClient' queryHostName WhoisServer{..} =
+  runTCPClient whoisHostName whoisPortNumber $ \s -> do
+    sendAll s (whoisQuery <> C.pack queryHostName <> "\r\n")
+    recvAll s
+
+-- | Connect to 'HostName' and 'PortNumber' and perform IO action via TCP.
+--
+-- /(This will be replaced with 'network-run' when it arrives in lts-14.x.)/
+runTCPClient :: HostName -> PortNumber -> (Socket -> IO a) -> IO a
+runTCPClient host port client =
+  withSocketsDo $ resolve >>= \addr -> E.bracket (open addr) close client
   where
-    tld = reverse . takeWhile (/= '.') $ reverse a
-    findServer = case tld of
-      "ly" -> server "whois.nic.ly" defaultQuery
-      "gd" -> server "gd.whois-servers.net" defaultQuery -- answers directly
-      "io" -> server "io.whois-servers.net" defaultQuery -- answers directly
-      "de" -> server "whois.denic.de" "-T dn,ace "
-      "so" -> server "whois.nic.so" defaultQuery
-      "dk" -> server "whois.dk-hostmaster.dk" defaultQuery
-      _    -> server (tld  ++ ".whois-servers.net") "domain "
-    server h q = Just (WhoisServer h defaultPort q)
+    resolve =
+      let hints = defaultHints { addrSocketType = Stream }
+      in head <$> getAddrInfo (Just hints) (Just host) (Just (show port))
+    open addr =
+      let family = addrFamily addr
+          socketType = addrSocketType addr
+          protocol = addrProtocol addr
+          address = addrAddress addr
+      in do
+        sock <- socket family socketType protocol
+        connect sock address
+        pure sock
 
-{-| Returns whois information from the top-level and referral servers. -}
-whois :: String -> IO (Maybe String, Maybe String)
-whois a = do
-  m <- lookupVia $ serverFor a
-  n <- lookupVia $ referralServer =<< m
-  return (m, n)
-      where
-        lookupVia = maybe (return Nothing) (whois1 a)
+-- | Calls 'recv' continuously until the connection closes.
+--
+-- Uses a 4096-byte buffer.
+recvAll :: Socket -> IO ByteString
+recvAll s = do
+  got <- recv s 4096
+  if C.null got
+    then pure got
+    else fmap (got <>) (recvAll s)
 
-{-| Returns whois information from a particular server. -}
-{-| Returns whois information from a particular server.
+-- | Determine what 'WhoisServer' to query based on 'HostName'.
+whoisServerFor :: HostName -> Either WhoisError WhoisServer
+whoisServerFor hostName
+  | isIPAddress hostName = whoisServer "whois.arin.net"
+  | isKnownTLD hostName = whoisServer "whois.iana.org"
+  | '.' `elem` hostName = whoisBySuffix hostName
+  | otherwise = Left UnknownWhoisServer
 
-Returns 'Nothing' if the server name cannot be resolved, no address can be
-connected to, or the request fails while reading the response. -}
-whois1 :: String -> WhoisServer -> IO (Maybe String)
-whois1 a server = do
-  resolved <- tryIOError $ getAddrInfo
-    (Just defaultHints { addrSocketType = Stream })
-    (Just $ hostname server)
-    (Just $ show $ port server)
-  case resolved of
-    Left _ -> return Nothing
-    Right addrs -> connectAny addrs
+whoisServer :: Monad m => HostName -> m WhoisServer
+whoisServer hostName = return (WhoisServer hostName 43 "")
+
+-- | Construct a 'WhoisServer' based on the last part of the queried
+-- 'HostName'.
+--
+-- For example:
+--
+-- > whoisBySuffix ... XXX
+whoisBySuffix :: HostName -> Either WhoisError WhoisServer
+whoisBySuffix hostName =
+  let suffix = dropWhile (/= '.') hostName in
+    case lookup suffix tldServList of
+      Nothing -> Left UnknownWhoisServer
+      Just (Left err) -> Left err
+      Just (Right ws) -> whoisServer ws
+
+-- | Determine the default query for a given WHOIS server.
+--
+--  * When querying whois.arin.net for IP addresses, use the "n + " query.
+--
+--  * When querying whois.denic.de for domain names and no other flags have
+--    been specified, the program will automatically add the flag -T dn,ace.
+--
+--  * When querying whois.dk-hostmaster.dk for domain names and no other
+--    flags have been specified, the program will automatically add the flag
+--    --show-handles.
+withDefaultQuery :: WhoisServer -> WhoisServer
+withDefaultQuery ws = case whoisHostName ws of
+  "whois.arin.net" -> ws { whoisQuery = "n + " }
+  "whois.denic.de" -> ws { whoisQuery = "-T dn,ace " }
+  "whois.dk-hostmaster.dk" -> ws { whoisQuery = "--show-handles " }
+  _ -> ws
+
+-- TODO: Remove 'splitOn' and 'split' dependency.
+
+-- https://github.com/rfc1036/whois/blob/next/make_tld_serv.pl
+-- https://github.com/rfc1036/whois/blob/tld_serv_list
+tldServList :: [(String, Either WhoisError HostName)]
+tldServList =
+  lines tldServListFile
+    >>= removeComments
+    >>= parseWhoisServer . words
   where
-    request = BS.pack $ query server ++ a ++ "\r\n"
+    removeComments =
+        filter (not . null)
+      . map (dropWhileEnd isSpace)
+      . take 1
+      . splitOn "#"
 
-    connectAny [] = return Nothing
-    connectAny (addr:addrs) = do
-      attempted <- tryIOError $ bracket
-        (socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr))
-        close
-        (\sock -> do
-          connect sock (addrAddress addr)
-          NSB.sendAll sock request
-          receiveAll sock [])
-      case attempted of
-        Left _ -> connectAny addrs
-        Right contents -> return $ Just $ BS.unpack contents
+    parseWhoisServer :: [String] -> [(String, Either WhoisError HostName)]
+    parseWhoisServer [tld, ws]
+      | ws == "NONE"     = [(tld, Left NoWhoisServer)]
+      | isUnsupported ws = [(tld, Left UnsupportedWhoisServer)]
+      | otherwise        = [(tld, Right ws)]
 
-    receiveAll sock chunks = do
-      chunk <- NSB.recv sock 4096
-      if BS.null chunk
-        then return $ BS.concat $ reverse chunks
-        else receiveAll sock (chunk : chunks)
+    parseWhoisServer [tld, "VERISIGN", ws]
+      = [(tld, Right ws)]
 
-{-| Looks for a referral server in the response of a whois lookup. -}
-getReferralServer :: String -> Maybe String
-getReferralServer x =
-    case filter (not . null) $ map afterColon $ filter isReferral $ crlfLines x of
-      [] -> Nothing
-      (r:_) -> Just r
+    parseWhoisServer [tld, "WEB", url]
+      = [(tld, Left (WebOnlyWhoisServer url))]
+
+    parseWhoisServer [tld]
+      = [(tld, Left UnknownWhoisServer)]
+
+    parseWhoisServer (tld : rest)
+      = [(tld, Left UnsupportedWhoisServer)]
+
+    parseWhoisServer []
+      = []
+
+    tldServListFile = $(embedStringFile "tld_serv_list")
+
+-- | Determine if a string in 'tld_serv_list' indicates a special protocol.
+-- In the 'whois' program these have their own network client handlers not
+-- yet supported in this library.
+isUnsupported :: String -> Bool
+isUnsupported = (`elem` ["AFILIAS", "ARPA", "IP6"])
+
+-- | Determine if a 'HostName' is a valid IPv4 or IPv6 address.
+isIPAddress :: HostName -> Bool
+isIPAddress addr = isIPv4address addr || isIPv6address addr
+
+-- | Determines whether or not a hostname is a known TLD at IANA.
+isKnownTLD :: HostName -> Bool
+isKnownTLD = (`elem` ianaTLDs)
+
+ianaTLDs :: [String]
+ianaTLDs =
+  filter (not . isComment) . lines . map toLower $ ianaTLDsFile
   where
-    crlfLines = map (takeWhile (/= '\r')) . lines
-    isReferral m = any (`isInfixOf` map toLower m) ["referralserver: ", "whois server: "]
-    afterColon y = splitOn ": " y !! 1
-
-{-| Parse referral server into a WhoisServer. -}
-parseReferralServer :: String -> Maybe WhoisServer
-parseReferralServer = fromParts . splitOn ":" . removePrefix
-    where
-      fromParts [h]    = Just $ WhoisServer h defaultPort defaultQuery
-      fromParts [h, p] = Just $ WhoisServer h (read p :: Int) defaultQuery
-      fromParts _      = Nothing
-      -- Drop the "whois://" prefix returned in ARIN's ReferralServer fields
-      removePrefix = reverse . takeWhile (/= '/') . reverse
-
-referralServer :: String -> Maybe WhoisServer
-referralServer a = parseReferralServer =<< getReferralServer a
+    ianaTLDsFile = $(embedStringFile "tlds-alpha-by-domain.txt")
+    isComment s = null s || "#" `isPrefixOf` s
