@@ -21,38 +21,27 @@ stability:           experimental, may change (open to suggestions!)
 library
   exposed-modules:     Network.Whois
   build-depends:       base > 4 && < 5
-                     , split >= 0.2 && < 0.3
+                     , bytestring >= 0.10
+                     , file-embed >= 0.0
                      , network >= 3
                      , network-uri >= 2.6
-                     , file-embed >= 0.0
-                     , bytestring >= 0.10
+  default-language:    Haskell2010
 
 test-suite whois-test
   type:                exitcode-stdio-1.0
   main-is:             Main.hs
   hs-source-dirs:      test
-  build-depends:       base > 4 && < 5, whois, tasty, tasty-hspec, hspec
-
-test-suite test
-  type: exitcode-stdio-1.0
-  main-is: test.hs
-  hs-source-dirs:
-      test
-  other-modules:
-      WhoisTest
-      Paths_whois
-  build-depends:
-      base
-    , network >= 3
-    , file-embed >= 0.0
-    , whois
-    , tasty
-    , tasty-discover
-    , tasty-hspec
-    , tasty-hedgehog
-    , hedgehog
-    , hspec
-  default-language: Haskell2010
+  other-modules:       WhoisTest
+  build-depends:       base > 4 && < 5
+                     , bytestring >= 0.10
+                     , hedgehog
+                     , hspec
+                     , network >= 3
+                     , tasty
+                     , tasty-hedgehog
+                     , tasty-hspec
+                     , whois
+  default-language:    Haskell2010
 
 source-repository head
   type:     git
