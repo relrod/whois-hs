@@ -5,13 +5,24 @@ module Network.Whois (
   , whois1
 ) where
 
+import Control.Exception (bracket)
 import Control.Monad (liftM2)
 import Data.Char (toLower)
+import qualified Data.ByteString.Char8 as BS
 import Data.List (isInfixOf)
 import Data.List.Split (splitOn)
-import Network
+import Network.Socket
+  ( AddrInfo (..)
+  , SocketType (Stream)
+  , close
+  , connect
+  , defaultHints
+  , getAddrInfo
+  , socket
+  )
+import qualified Network.Socket.ByteString as NSB
 import Network.URI (isIPv6address, isIPv4address)
-import System.IO
+import System.IO.Error (tryIOError)
 
 data WhoisServer = WhoisServer {
   hostname :: String
@@ -66,12 +77,40 @@ whois a = do
         lookupVia = maybe (return Nothing) (whois1 a)
 
 {-| Returns whois information from a particular server. -}
+{-| Returns whois information from a particular server.
+
+Returns 'Nothing' if the server name cannot be resolved, no address can be
+connected to, or the request fails while reading the response. -}
 whois1 :: String -> WhoisServer -> IO (Maybe String)
-whois1 a server = withSocketsDo $ do
-  sock <- connectTo (hostname server) (PortNumber $ fromIntegral $ port server)
-  hPutStr sock $ query server ++ a ++ "\r\n"
-  contents <- hGetContents sock
-  return $ Just contents
+whois1 a server = do
+  resolved <- tryIOError $ getAddrInfo
+    (Just defaultHints { addrSocketType = Stream })
+    (Just $ hostname server)
+    (Just $ show $ port server)
+  case resolved of
+    Left _ -> return Nothing
+    Right addrs -> connectAny addrs
+  where
+    request = BS.pack $ query server ++ a ++ "\r\n"
+
+    connectAny [] = return Nothing
+    connectAny (addr:addrs) = do
+      attempted <- tryIOError $ bracket
+        (socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr))
+        close
+        (\sock -> do
+          connect sock (addrAddress addr)
+          NSB.sendAll sock request
+          receiveAll sock [])
+      case attempted of
+        Left _ -> connectAny addrs
+        Right contents -> return $ Just $ BS.unpack contents
+
+    receiveAll sock chunks = do
+      chunk <- NSB.recv sock 4096
+      if BS.null chunk
+        then return $ BS.concat $ reverse chunks
+        else receiveAll sock (chunk : chunks)
 
 {-| Looks for a referral server in the response of a whois lookup. -}
 getReferralServer :: String -> Maybe String
