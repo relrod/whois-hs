@@ -1,0 +1,42 @@
+module Main (main) where
+
+import Network.Whois
+import Test.Hspec
+import Test.Tasty (defaultMain)
+import Test.Tasty.Hspec (testSpec)
+
+main :: IO ()
+main = do
+  spec <- testSpec "whois" whoisSpec
+  defaultMain spec
+
+whoisSpec :: Spec
+whoisSpec = do
+  describe "serverFor" $ do
+    it "uses ARIN for IPv4 addresses" $
+      serverFor "192.0.2.123"
+        `shouldBe` Just (WhoisServer "whois.arin.net" 43 "n + ")
+    it "uses ARIN for IPv6 addresses" $
+      serverFor "2001:db8::1"
+        `shouldBe` Just (WhoisServer "whois.arin.net" 43 "n + ")
+    it "uses whois-servers.net for generic TLDs" $
+      serverFor "example.com"
+        `shouldBe` Just (WhoisServer "com.whois-servers.net" 43 "domain ")
+    it "uses dk-hostmaster for .dk" $
+      serverFor "example.dk"
+        `shouldBe` Just (WhoisServer "whois.dk-hostmaster.dk" 43 "")
+    it "uses denic for .de with its query flags" $
+      serverFor "example.de"
+        `shouldBe` Just (WhoisServer "whois.denic.de" 43 "-T dn,ace ")
+    it "rejects strings without a dot" $
+      serverFor "localhost" `shouldBe` Nothing
+
+  describe "whois" $
+    it "returns no results for input without a server" $ do
+      result <- whois "localhost"
+      result `shouldBe` (Nothing, Nothing)
+
+  describe "whois1" $
+    it "returns Nothing when the connection fails" $ do
+      result <- whois1 "example.com" (WhoisServer "127.0.0.1" 1 "")
+      result `shouldBe` Nothing
