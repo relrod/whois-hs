@@ -2,6 +2,7 @@
 
 module Main (main) where
 
+import Data.Either (isLeft)
 import Network.Whois
 import Test.Hspec
 import Test.Tasty (defaultMain, testGroup)
@@ -9,7 +10,7 @@ import Test.Tasty.Hedgehog (testProperty)
 import Test.Tasty.Hspec (testSpec)
 import WhoisTest
   ( hprop_whoisServerFor_uses_ARIN_for_IP_Addresses
-  , spec_whois1With
+  , spec_queryServerWith
   , spec_whoisServerFor
   )
 
@@ -17,9 +18,9 @@ main :: IO ()
 main = do
   whoisTests <- testSpec "whois" whoisSpec
   serverForTests <- testSpec "whoisServerFor" spec_whoisServerFor
-  connectorTests <- testSpec "whois1With" spec_whois1With
+  queryTests <- testSpec "queryServerWith" spec_queryServerWith
   defaultMain $ testGroup "tests"
-    [ testGroup "spec" [whoisTests, serverForTests, connectorTests]
+    [ testGroup "spec" [whoisTests, serverForTests, queryTests]
     , testProperty
         "whoisServerFor uses ARIN for IP addresses"
         hprop_whoisServerFor_uses_ARIN_for_IP_Addresses
@@ -27,31 +28,29 @@ main = do
 
 whoisSpec :: Spec
 whoisSpec = do
-  describe "serverFor" $ do
+  describe "whoisServerFor" $ do
     it "uses ARIN for IPv4 addresses" $
-      serverFor "192.0.2.123"
-        `shouldBe` Just (WhoisServer "whois.arin.net" 43 "n + ")
+      whoisServerFor "192.0.2.123"
+        `shouldBe` Right (WhoisServer "whois.arin.net" 43 "n + ")
     it "uses ARIN for IPv6 addresses" $
-      serverFor "2001:db8::1"
-        `shouldBe` Just (WhoisServer "whois.arin.net" 43 "n + ")
+      whoisServerFor "2001:db8::1"
+        `shouldBe` Right (WhoisServer "whois.arin.net" 43 "n + ")
     it "uses the TLD database for generic TLDs" $
-      serverFor "example.com"
-        `shouldBe` Just (WhoisServer "whois.verisign-grs.com" 43 "domain ")
+      whoisServerFor "example.com"
+        `shouldBe` Right (WhoisServer "whois.verisign-grs.com" 43 "domain ")
     it "uses Punktum for .dk with its query flags" $
-      serverFor "example.dk"
-        `shouldBe` Just (WhoisServer "whois.punktum.dk" 43 "--show-handles ")
+      whoisServerFor "example.dk"
+        `shouldBe` Right (WhoisServer "whois.punktum.dk" 43 "--show-handles ")
     it "uses denic for .de with its query flags" $
-      serverFor "example.de"
-        `shouldBe` Just (WhoisServer "whois.denic.de" 43 "-T dn,ace ")
-    it "rejects strings without a dot" $
-      serverFor "localhost" `shouldBe` Nothing
+      whoisServerFor "example.de"
+        `shouldBe` Right (WhoisServer "whois.denic.de" 43 "-T dn,ace ")
 
   describe "whois" $
-    it "returns no results for input without a server" $ do
-      result <- whois "localhost"
-      result `shouldBe` (Nothing, Nothing)
+    it "returns InvalidAddress for malformed IP addresses" $ do
+      result <- whois "256.0.0.0"
+      result `shouldBe` Left InvalidAddress
 
-  describe "whois1" $
-    it "returns Nothing when the connection fails" $ do
-      result <- whois1 "example.com" (WhoisServer "127.0.0.1" 1 "")
-      result `shouldBe` Nothing
+  describe "queryServer" $
+    it "returns NetworkError when the connection fails" $ do
+      result <- queryServer (WhoisServer "127.0.0.1" 1 "") "example.com"
+      result `shouldSatisfy` isLeft

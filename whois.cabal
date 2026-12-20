@@ -25,6 +25,7 @@ library
                      , file-embed >= 0.0
                      , network >= 3
                      , network-uri >= 2.6
+                     , text >= 1.2
   default-language:    Haskell2010
 
 test-suite whois-test
@@ -36,10 +37,10 @@ test-suite whois-test
                      , bytestring >= 0.10
                      , hedgehog
                      , hspec
-                     , network >= 3
                      , tasty
                      , tasty-hedgehog
                      , tasty-hspec
+                     , text >= 1.2
                      , whois
   default-language:    Haskell2010
 

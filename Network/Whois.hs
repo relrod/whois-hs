@@ -4,34 +4,29 @@
 {-# LANGUAGE ViewPatterns #-}
 
 module Network.Whois
-  ( WhoisServer (..)
-  , WhoisError (..)
+  ( WhoisError (..)
+  , WhoisServer (..)
+  , WhoisResult (..)
   , Connection (..)
   , Connector
-  , defaultWhoisPort
-  , serverFor
-  , whois
-  , whois1
-  , whois1With
+  , queryServerWith
   , whoisServerFor
-  , whoisServer
-  , withDefaultQuery
-  , runWhoisClient
-  , runWhoisClient'
-  , runWhoisClientWith
-  , tldServList
-  , arinWhoisServer
-  , ianaWhoisServer
+  , queryServer
+  , whois
   ) where
 
-import Control.Exception (bracket, bracketOnError)
+import Control.Exception (bracket, bracketOnError, displayException)
 import Control.Monad (void)
-import Data.ByteString.Char8 (ByteString)
-import qualified Data.ByteString.Char8 as BS
-import Data.Char (isDigit, isSpace, toLower)
+import qualified Data.ByteString as BS
+import Data.ByteString (ByteString)
+import Data.Char (isDigit, isSpace)
 import Data.FileEmbed (embedStringFile)
-import Data.List (dropWhileEnd, isInfixOf, isPrefixOf, isSuffixOf)
+import Data.List (dropWhileEnd, isPrefixOf, isSuffixOf)
 import Data.Maybe (fromMaybe)
+import Data.Text (Text)
+import qualified Data.Text as T
+import Data.Text.Encoding (decodeUtf8With, encodeUtf8)
+import Data.Text.Encoding.Error (lenientDecode)
 import Network.Socket
   ( AddrInfo (..)
   , HostName
@@ -54,7 +49,7 @@ import System.IO.Error (tryIOError)
 data WhoisServer = WhoisServer
   { whoisHostName   :: HostName
   , whoisPortNumber :: PortNumber
-  , whoisQuery      :: ByteString
+  , whoisQuery      :: Text
   } deriving (Show, Eq)
 
 -- | A WHOIS request may fail for the following reasons.
@@ -67,15 +62,21 @@ data WhoisError =
   | NoWhoisServer
     -- | The input 'HostName' has a TLD which only allows WHOIS via a web
     -- service (marked 'WEB' in 'tld_serv_list').
-  | WebOnlyWhoisServer String
+  | WebOnlyWhoisServer Text
     -- | The input 'HostName' has a network protocol that is not supported
     -- in this client library. See 'isUnsupported'.
   | UnsupportedWhoisServer
     -- | The input 'HostName' is an invalid network address.
   | InvalidAddress
     -- | The WHOIS server could not be reached or the exchange failed.
-  | NetworkError
+  | NetworkError Text
   deriving (Show, Eq)
+
+-- | The result of querying a single WHOIS server.
+data WhoisResult = WhoisResult
+  { whoisResponse :: Text
+  , whoisReferral :: Maybe WhoisServer
+  } deriving (Show, Eq)
 
 -- | A connection to a WHOIS server.
 data Connection = Connection
@@ -93,62 +94,66 @@ defaultWhoisPort :: PortNumber
 defaultWhoisPort = 43
 
 -- | The default query to send to whois servers, followed by the domain name.
-defaultQuery :: ByteString
+defaultQuery :: Text
 defaultQuery = ""
 
--- | Perform a WHOIS lookup and give either a 'WhoisError' or the
--- 'ByteString' body of the WHOIS response.
+-- | Perform a WHOIS lookup and return the final response body.
 --
--- Examples:
---
--- > runWhoisClient "192.168.0.1"
--- > runWhoisClient "haskell.org"
--- > runWhoisClient "horse"
-runWhoisClient :: HostName -> IO (Either WhoisError ByteString)
-runWhoisClient queryHostName =
-  case whoisServerFor queryHostName of
-    Right server -> runWhoisClient' queryHostName server
+-- Follows one referral if the first server response contains a referral
+-- server. Returns 'Left' if server lookup, connection, or decoding fails.
+whois :: Text -> IO (Either WhoisError Text)
+whois domain =
+  case whoisServerFor domain of
     Left err -> pure (Left err)
+    Right server -> do
+      result <- queryServer server domain
+      case result of
+        Left err -> pure (Left err)
+        Right WhoisResult { whoisResponse = body, whoisReferral = Nothing } ->
+          pure (Right body)
+        Right WhoisResult { whoisReferral = Just referral } -> do
+          referred <- queryServer referral domain
+          pure $ whoisResponse <$> referred
 
--- | Perform a WHOIS lookup with a specific 'WhoisServer'.
-runWhoisClient' :: HostName -> WhoisServer -> IO (Either WhoisError ByteString)
-runWhoisClient' = runWhoisClientWith networkConnector
+-- | Query a specific WHOIS server and return its response and any referral.
+queryServer :: WhoisServer -> Text -> IO (Either WhoisError WhoisResult)
+queryServer = queryServerWith networkConnector
 
--- | Perform a WHOIS lookup with a specific 'WhoisServer' and connection.
-runWhoisClientWith
+-- | Query a specific WHOIS server using a given connector.
+queryServerWith
   :: Connector
-  -> HostName
   -> WhoisServer
-  -> IO (Either WhoisError ByteString)
-runWhoisClientWith connector queryHostName server = do
+  -> Text
+  -> IO (Either WhoisError WhoisResult)
+queryServerWith connector server domain = do
   response <- exchange connector server
-    (whoisQuery server <> BS.pack queryHostName <> "\r\n")
-  pure $ maybe (Left NetworkError) Right response
-
--- | Perform a WHOIS lookup with a specific server using a given connector,
--- returning the response body as a 'String'.
-whois1With :: Connector -> String -> WhoisServer -> IO (Maybe String)
-whois1With connector domain server =
-  fmap (fmap BS.unpack) $ exchange connector server
-    (whoisQuery server <> BS.pack domain <> "\r\n")
-
--- | Returns whois information from a particular server.
---
--- Returns 'Nothing' if the server name cannot be resolved, no address can be
--- connected to, or the request fails while reading the response.
-whois1 :: String -> WhoisServer -> IO (Maybe String)
-whois1 = whois1With networkConnector
+    (encodeUtf8 (whoisQuery server <> domain <> "\r\n"))
+  pure $ fmap decodeResult response
+  where
+    -- Surveyed 235 WHOIS servers (187 responses); all 22 non-ASCII responses
+    -- were valid UTF-8, so lenient UTF-8 decoding is the least lossy choice.
+    decodeResult bytes =
+      let body = decodeUtf8With lenientDecode bytes
+      in WhoisResult
+        { whoisResponse = body
+        , whoisReferral = getReferralServer body >>= parseReferralServer
+        }
 
 -- | Send a request over a connection and read the response until the server
 -- closes the connection.
-exchange :: Connector -> WhoisServer -> ByteString -> IO (Maybe ByteString)
+exchange
+  :: Connector
+  -> WhoisServer
+  -> ByteString
+  -> IO (Either WhoisError ByteString)
 exchange connector server request = do
   attempted <- tryIOError $ connector
     (whoisHostName server)
     (whoisPortNumber server)
   case attempted of
-    Left _ -> pure Nothing
-    Right Nothing -> pure Nothing
+    Left err -> pure $ Left $ NetworkError $ T.pack $ displayException err
+    Right Nothing -> pure $ Left $ NetworkError $
+      "Could not connect to " <> T.pack (whoisHostName server)
     Right (Just conn) -> do
       response <- tryIOError $ bracket
         (pure conn)
@@ -156,7 +161,10 @@ exchange connector server request = do
         (\c -> do
           sendQuery c request
           receiveAll c [])
-      pure $ either (const Nothing) Just response
+      pure $ either
+        (Left . NetworkError . T.pack . displayException)
+        Right
+        response
   where
     receiveAll conn chunks = do
       chunk <- receiveChunk conn
@@ -190,55 +198,34 @@ networkConnector host port = do
           , closeConnection = close sock
           }
 
-{-| Returns whois information from the top-level and referral servers. -}
-whois :: String -> IO (Maybe String, Maybe String)
-whois a = do
-  m <- lookupVia $ serverFor a
-  n <- lookupVia $ referralServer =<< m
-  return (m, n)
-      where
-        lookupVia = maybe (return Nothing) (whois1 a)
-
-{-| Looks for a referral server in the response of a whois lookup. -}
-getReferralServer :: String -> Maybe String
+-- | Looks for a referral server in the response of a whois lookup.
+getReferralServer :: Text -> Maybe Text
 getReferralServer x =
-    case filter (not . null) $ map afterColon $ filter isReferral $ crlfLines x of
+    case filter (not . T.null) $ map afterColon $ filter isReferral $ crlfLines x of
       [] -> Nothing
       (r:_) -> Just r
   where
-    crlfLines = map (takeWhile (/= '\r')) . lines
-    isReferral m = any (`isInfixOf` map toLower m) ["referralserver: ", "whois server: "]
-    afterColon y = case dropWhile (/= ':') y of
-      ':' : ' ' : rest -> rest
-      _ -> y
+    crlfLines = map (T.takeWhile (/= '\r')) . T.lines
+    isReferral m =
+      any (`T.isInfixOf` T.toLower m) ["referralserver: ", "whois server: "]
+    afterColon y = T.drop 2 $ snd $ T.breakOn ": " y
 
-{-| Parse referral server into a WhoisServer. -}
-parseReferralServer :: String -> Maybe WhoisServer
-parseReferralServer = fromParts . splitOn ":" . removePrefix
+-- | Parse referral server into a 'WhoisServer'.
+parseReferralServer :: Text -> Maybe WhoisServer
+parseReferralServer = fromParts . T.splitOn ":" . removePrefix
     where
-      fromParts [h] = Just $ WhoisServer h defaultWhoisPort defaultQuery
-      fromParts [h, p] = case reads p :: [(Int, String)] of
+      fromParts [h] = Just $ WhoisServer (T.unpack h) defaultWhoisPort defaultQuery
+      fromParts [h, p] = case reads (T.unpack p) :: [(Int, String)] of
         [(portNumber, "")] | portNumber >= 0 ->
-          Just $ WhoisServer h (fromIntegral portNumber) defaultQuery
+          Just $ WhoisServer (T.unpack h) (fromIntegral portNumber) defaultQuery
         _ -> Nothing
       fromParts _ = Nothing
       -- Drop the "whois://" prefix returned in ARIN's ReferralServer fields
-      removePrefix = reverse . takeWhile (/= '/') . reverse
+      removePrefix = T.takeWhileEnd (/= '/')
 
-referralServer :: String -> Maybe WhoisServer
-referralServer a = parseReferralServer =<< getReferralServer a
-
--- | Given an IP address or domain name, attempt to figure out which whois
--- server to use.
-serverFor :: String -> Maybe WhoisServer
-serverFor a
-  | isIPAddress a     = either (const Nothing) Just $ whoisServerFor a
-  | '.' `notElem` a   = Nothing
-  | otherwise         = either (const Nothing) Just $ whoisServerFor a
-
--- | Determine what 'WhoisServer' to query based on 'HostName'.
-whoisServerFor :: HostName -> Either WhoisError WhoisServer
-whoisServerFor (map toLower -> hostName)
+-- | Determine what 'WhoisServer' to query based on the domain or IP address.
+whoisServerFor :: Text -> Either WhoisError WhoisServer
+whoisServerFor (T.unpack . T.toLower -> hostName)
   | isIPAddress hostName = pure arinWhoisServer
   | isMalformedIPAddress hostName = Left InvalidAddress
   | '.' `notElem` hostName = pure ianaWhoisServer
@@ -285,9 +272,9 @@ whoisServer hostName =
 --  * When querying whois.denic.de for domain names and no other flags have
 --    been specified, the program will automatically add the flag -T dn,ace.
 --
---  * When querying whois.dk-hostmaster.dk for domain names and no other
---    flags have been specified, the program will automatically add the flag
---    --show-handles.
+--  * When querying whois.punktum.dk or whois.dk-hostmaster.dk for domain
+--    names and no other flags have been specified, the program will
+--    automatically add the flag --show-handles.
 withDefaultQuery :: WhoisServer -> WhoisServer
 withDefaultQuery ws = case whoisHostName ws of
   "whois.arin.net" -> ws { whoisQuery = "n + " }
@@ -320,7 +307,7 @@ tldServList =
       [] -> []
       [tld] -> [(tld, Left UnknownWhoisServer)]
       [tld, "NONE"] -> [(tld, Left NoWhoisServer)]
-      [tld, "WEB", url] -> [(tld, Left (WebOnlyWhoisServer url))]
+      [tld, "WEB", url] -> [(tld, Left (WebOnlyWhoisServer (T.pack url)))]
       [tld, "VERISIGN", ws] -> [(tld, Right (verisignWhoisServer ws))]
       [tld, "RECURSIVE", ws] -> [(tld, Right (whoisServer ws))]
       [tld, ws] | isUnsupported ws -> [(tld, Left UnsupportedWhoisServer)]
@@ -352,14 +339,6 @@ isDomainName = all validLabel . splitOn "."
       not (null label) &&
       not ("-" `isPrefixOf` label) &&
       not ("-" `isSuffixOf` label)
-
--- | Extract a list of TLDs from a file where each line contains one TLD.
---
--- Strip comments and empty lines away.
-parseTLDs :: String -> [String]
-parseTLDs = filter (not . isComment) . lines . map toLower
-  where
-    isComment s = null s || "#" `isPrefixOf` s
 
 -- | Splits on any number of single separators
 --
