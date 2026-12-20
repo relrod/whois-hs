@@ -292,6 +292,7 @@ withDefaultQuery :: WhoisServer -> WhoisServer
 withDefaultQuery ws = case whoisHostName ws of
   "whois.arin.net" -> ws { whoisQuery = "n + " }
   "whois.denic.de" -> ws { whoisQuery = "-T dn,ace " }
+  "whois.punktum.dk" -> ws { whoisQuery = "--show-handles " }
   "whois.dk-hostmaster.dk" -> ws { whoisQuery = "--show-handles " }
   _ -> ws
 
@@ -321,6 +322,7 @@ tldServList =
       [tld, "NONE"] -> [(tld, Left NoWhoisServer)]
       [tld, "WEB", url] -> [(tld, Left (WebOnlyWhoisServer url))]
       [tld, "VERISIGN", ws] -> [(tld, Right (verisignWhoisServer ws))]
+      [tld, "RECURSIVE", ws] -> [(tld, Right (whoisServer ws))]
       [tld, ws] | isUnsupported ws -> [(tld, Left UnsupportedWhoisServer)]
       [tld, ws] -> [(tld, Right (whoisServer ws))]
       tld : _ -> [(tld, Left UnsupportedWhoisServer)]

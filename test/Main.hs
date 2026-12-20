@@ -37,9 +37,9 @@ whoisSpec = do
     it "uses the TLD database for generic TLDs" $
       serverFor "example.com"
         `shouldBe` Just (WhoisServer "whois.verisign-grs.com" 43 "domain ")
-    it "uses dk-hostmaster for .dk" $
+    it "uses Punktum for .dk with its query flags" $
       serverFor "example.dk"
-        `shouldBe` Just (WhoisServer "whois.dk-hostmaster.dk" 43 "--show-handles ")
+        `shouldBe` Just (WhoisServer "whois.punktum.dk" 43 "--show-handles ")
     it "uses denic for .de with its query flags" $
       serverFor "example.de"
         `shouldBe` Just (WhoisServer "whois.denic.de" 43 "-T dn,ace ")

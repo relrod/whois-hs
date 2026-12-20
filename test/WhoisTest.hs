@@ -55,30 +55,38 @@ spec_whoisServerFor =
         Left err -> whoisServerFor ("x" <> tld) `shouldBe` Left err
 
     it "fails for TLDs with 'NONE' as WHOIS server" $
-      for_ [ ".mil", ".ad", ".al", ".ao", ".aq", ".bf", ".bh", ".bs", ".bv"
-           , ".cg", ".ck", ".cw", ".dj", ".eg", ".er", ".et", ".fk", ".gb"
-           , ".gn", ".jm", ".kh", ".km", ".kp", ".lr", ".mc", ".mh", ".mm"
-           , ".mp", ".mv", ".ne", ".pg", ".gov.ph", ".sd", ".sj", ".sr", ".sz"
-           , ".bl.uk", ".british-library.uk", ".icnet.uk", ".jet.uk", ".mod.uk"
-           , ".nhs.uk", ".nls.uk", ".parliament.uk", ".police.uk", ".va", ".ye"
-           , ".za", ".zw"
+      for_ [ ".mil", ".info", ".jobs", ".mobi", ".pro", ".travel", ".al"
+           , ".aq", ".bs", ".bv", ".cf", ".cg", ".ck", ".cw"
+           , ".dj", ".eg", ".er", ".et", ".fk", ".gb", ".gu"
+           , ".jm", ".kh", ".km", ".kp", ".lr", ".mh", ".mp"
+           , ".mv", ".ne", ".gov.ph", ".sj", ".sz", ".mil.uk", ".mod.uk"
+           , ".nhs.uk", ".parliament.uk", ".va", ".zw", ".xn--mgbai9azgqp6j"
+           , ".xn--mgbc0a9azcg", ".xn--mgbcpq6gpa1a", ".xn--mgbpl2fh"
+           , ".xn--ygbi2ammx"
            ] $ \tld ->
         whoisServerFor ("x" <> tld) `shouldBe` Left NoWhoisServer
 
     it "uses 'domain ' query prefix for 'VERISIGN' WHOIS servers" $
-      for_ ["x.com", "x.net", "x.jobs", "x.cc", "x.tv"] $ \domain ->
+      for_ ["x.com", "x.net", "x.cc"] $ \domain ->
         whoisQuery <$> whoisServerFor domain `shouldBe` Right "domain "
 
     it "fails for TLDs with 'WEB'-only WHOIS lookup" $
-      for_ [ ".az", ".ba", ".bb", ".bd", ".bt", ".cu", ".cv", ".cy", ".es"
-           , ".gm", ".gr", ".gt", ".gu", ".gw", ".jo", ".lb", ".mo", ".mt"
-           , ".ni", ".np", ".nr", ".pa", ".edu.ph", ".ph", ".pk", ".pn"
-           , ".py", ".sv", ".tj", ".tt", ".com.uy", ".vi", ".vn"
+      for_ [ ".ao", ".gov.az", ".az", ".ba", ".bb", ".bd", ".bt"
+           , ".cu", ".cy", ".es", ".gm", ".gq", ".gr", ".gt"
+           , ".gw", ".jo", ".mo", ".ni", ".np", ".nr", ".pa"
+           , ".edu.ph", ".ph", ".pn", ".ps", ".py", ".sv", ".tj"
+           , ".tt", ".com.uy", ".gub.uy", ".mil.uy", ".uy", ".vn", ".alt.za"
+           , ".edu.za", ".xn--54b7fta0cc", ".xn--mgbayh7gpa", ".xn--mix891f"
+           , ".xn--node", ".xn--qxam"
            ] $ \tld ->
                  whoisServerFor ("x" <> tld) `shouldSatisfy` isWebOnly
 
+    it "handles 'RECURSIVE' WHOIS servers" $
+      for_ ["x.bz", "x.lc", "x.me", "x.pr", "x.tv", "x.vc"] $ \domain ->
+        whoisServerFor domain `shouldSatisfy` isRight
+
     -- TODO: Support .ip6.arpa, .in-addr.arpa, AFILIAS addresses
-    for_ ["x.ip6.arpa", "x.in-addr.arpa", "x.bz"] $ \addr ->
+    for_ ["x.ip6.arpa", "x.in-addr.arpa"] $ \addr ->
       it ("reports " <> addr <> " as unsupported") $
         whoisServerFor addr `shouldBe` Left UnsupportedWhoisServer
 

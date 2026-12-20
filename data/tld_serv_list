@@ -1,4 +1,4 @@
-# http://www.iana.org/domains/root/db/
+# https://www.iana.org/domains/root/db/
 #
 # Domain names MUST be lowercase and MUST begin with "." or "-".
 # First match wins.
@@ -37,8 +37,15 @@
 .za.org	whois.za.org
 .org	whois.pir.org
 
+# Technically these are SLDs of new gTLDs (hence listed in new_gtlds_list),
+# but the registrar (JISC) asked to add the servers for these
+# government-related domains.
+.llyw.cymru	whois.nic.llyw.cymru
+.gov.scot	whois.nic.gov.scot
+.gov.wales	whois.nic.gov.wales
+
 .edu	whois.educause.edu
-.gov	whois.dotgov.gov
+.gov	whois.nic.gov
 .int	whois.iana.org
 .mil	NONE
 
@@ -52,26 +59,26 @@
 .biz	whois.nic.biz
 .cat	whois.nic.cat
 .coop	whois.nic.coop
-.info	whois.afilias.net
-.jobs	VERISIGN whois.nic.jobs
-.mobi	whois.afilias.net
+.info	NONE
+.jobs	NONE
+.mobi	NONE
 .museum	whois.nic.museum
 .name	whois.nic.name
-.post	whois.dotpostregistry.net
-.pro	whois.afilias.net
+.post	whois.nic.post
+.pro	NONE
 .tel	whois.nic.tel
-.travel	whois.nic.travel
-.xxx	whois.registrar.adult
+.travel	NONE
+.xxx	whois.nic.xxx
 
 .ac	whois.nic.ac
-.ad	NONE		# www.nic.ad
+.ad	whois.nic.ad
 .ae	whois.aeda.net.ae
 .af	whois.nic.af
 .ag	whois.nic.ag
 .ai	whois.nic.ai
-.al	NONE		# https://www.akep.al/en/kerkoni-domain-2
+.al	NONE		# www.akep.al
 .am	whois.amnic.net
-.ao	NONE		# www.dns.ao
+.ao	WEB https://www.dns.ao/ao/whois/	# www.dns.ao
 .aq	NONE		# 2day.com
 .ar	whois.nic.ar
 .as	whois.nic.as
@@ -80,18 +87,19 @@
 .au	whois.auda.org.au
 .aw	whois.nic.aw
 .ax	whois.ax	# www.ax
-.az	WEB http://www.nic.az/
-.ba	WEB http://www.nic.ba/stream/whois/
-.bb	WEB http://whois.telecoms.gov.bb/search_domain.php
-.bd	WEB http://www.registry.com.bd/whois.php
+.gov.az	WEB https://www.gov.az/
+.az	WEB https://whois.az/
+.ba	WEB https://nic.ba/
+.bb	WEB https://whois.telecoms.gov.bb/
+.bd	WEB https://bdia.btcl.com.bd/
 .be	whois.dns.be
-.bf	NONE		# http://www.arce.bf/ http://www.onatel.bf/internet/domaine.htm
+.bf	whois.registre.bf	# http://www.arcep.bf/noms-de-domaine/
 .bg	whois.register.bg
-.bh	NONE		# www.inet.com.bh
+.bh	whois.nic.bh
 .bi	whois1.nic.bi
 .bj	whois.nic.bj
 #.bl
-.bm	whois.afilias-srs.net
+.bm	whois.nic.bm
 .bn	whois.bnnic.bn
 .bo	whois.nic.bo
 #.bq
@@ -101,67 +109,67 @@
 .bv	NONE		# http://www.norid.no/domenenavnbaser/bv-sj.html
 .by	whois.cctld.by
 .bw	whois.nic.net.bw
-.bz	AFILIAS
+.bz	RECURSIVE whois.identitydigital.services
 .co.ca	whois.co.ca
 .ca	whois.cira.ca
 .cc	VERISIGN ccwhois.verisign-grs.com
 .cd	whois.nic.cd
-.cf	whois.dot.cf
-.cg	NONE
+.cf	NONE
+.cg	NONE		# www.nic.cg
 .ch	whois.nic.ch
 .ci	whois.nic.ci
 .ck	NONE
 .cl	whois.nic.cl
-.cm	whois.netcom.cm
+.cm	whois.nic.cm
 .edu.cn	whois.edu.cn
 .cn	whois.cnnic.cn
 .uk.co	whois.uk.co
-.co	whois.nic.co
+.co	whois.registry.co
 .cr	whois.nic.cr
-.cu	WEB http://www.nic.cu/
-.cv	WEB http://www.dns.cv/
-.cw	NONE		# http://www.uoc.cw/ictssite/index.php/domreg/registering-a-cw-domain/register
+.cu	WEB https://www.nic.cu/
+.cv	whois.nic.cv
+.cw	NONE		# https://www.uoc.cw/cw-registry
 .cx	whois.nic.cx
-.cy	WEB http://www.nic.cy/nslookup/online_database.php
+.cy	WEB https://www.nic.cy/cy-ui/home
 .cz	whois.nic.cz
 .de	whois.denic.de
 .dj	NONE		# http://www.dj/
-.dk	whois.dk-hostmaster.dk
-.dm	whois.nic.dm
+.dk	whois.punktum.dk
+.dm	whois.dmdomains.dm
 .do	whois.nic.do
 .dz	whois.nic.dz
 .ec	whois.nic.ec
 .ee	whois.tld.ee
-.eg	NONE		# http://lookup.egregistry.eg/english.aspx
+.eg	NONE		# https://domain.eg/
 #.eh
 .er	NONE		# http://www.afridns.org/er/tld_er.txt
-.es	WEB https://www.nic.es/
+.es	WEB https://www.dominios.es/en
 .et	NONE	# http://www.ethionet.et/
 .eu	whois.eu
 .fi	whois.fi
-.fj	whois.usp.ac.fj
+.fj	www.whois.fj
 .fk	NONE		# http://www.fidc.co.fk/
 .fm	whois.nic.fm
 .fo	whois.nic.fo
 .fr	whois.nic.fr
-.ga	whois.dot.ga	# www.my.ga
+.ga	whois.nic.ga
 .gb	NONE
 .gd	whois.nic.gd
 .ge	whois.nic.ge
 .gf	whois.mediaserv.net
 .gg	whois.gg
 .gh	whois.nic.gh
-.gi	whois2.afilias-grs.net
+.gi	whois.identitydigital.services
 .gl	whois.nic.gl
 .gm	WEB http://www.nic.gm/htmlpages/whois.htm
-.gn	NONE		# http://www.psg.com/dns/gn/
+.gn	whois.ande.gov.gn
 .gp	whois.nic.gp
-.gq	whois.dominio.gq
-.gr	WEB https://grweb.ics.forth.gr/public/whois
+.gq	WEB http://www.dominio.gq/en/whois.html
+.gr	WEB https://grweb.ics.forth.gr/public/whois?lang=en
 .gs	whois.nic.gs
-.gt	WEB http://www.gt/
-.gu	WEB http://gadao.gov.gu/domainsearch.htm
-.gw	WEB http://nic.gw/en/whois/
+.gt	WEB https://www.gt/sitio/?lang=en
+.gu	NONE
+.gw	WEB https://registar.nic.gw/en/whois/
 .gy	whois.registry.gy
 .hk	whois.hkirc.hk
 .hm	whois.registry.hm
@@ -170,10 +178,10 @@
 .ht	whois.nic.ht
 .hu	whois.nic.hu
 .id	whois.id
-.ie	whois.iedr.ie
+.ie	whois.weare.ie
 .il	whois.isoc.org.il
 .im	whois.nic.im
-.in	whois.registry.in
+.in	whois.nixiregistry.in
 .io	whois.nic.io
 .iq	whois.cmc.iq		# http://www.cmc.iq/en/iq.html
 .ir	whois.nic.ir
@@ -181,7 +189,7 @@
 .it	whois.nic.it
 .je	whois.je
 .jm	NONE		# http://myspot.mona.uwi.edu/mits/
-.jo	WEB http://www.dns.jo/Whois.aspx
+.jo	WEB https://www.domain.jo/FirstPageen.aspx
 .jp	whois.jprs.jp
 .ke	whois.kenic.or.ke
 .kg	whois.kg
@@ -195,8 +203,8 @@
 .ky	whois.kyregistry.ky
 .kz	whois.nic.kz
 .la	whois.nic.la
-.lb	WEB http://www.aub.edu.lb/lbdr/
-.lc	whois2.afilias-grs.net
+.lb	whois.lbdr.org.lb
+.lc	RECURSIVE whois.identitydigital.services
 .li	whois.nic.li
 .lk	whois.nic.lk
 .lr	NONE		# http://www.psg.com/dns/lr/
@@ -206,23 +214,23 @@
 .lv	whois.nic.lv
 .ly	whois.nic.ly
 .ma	whois.registre.ma
-.mc	NONE	# www.nic.mc
+.mc	whois.nic.mc
 .md	whois.nic.md
-.me	whois.nic.me	# afilias
+.me	RECURSIVE whois.nic.me	# whois.identitydigital.services
 #.mf
 .mg	whois.nic.mg
 .mh	NONE		# www.nic.net.mh
 .mk	whois.marnet.mk
-.ml	whois.dot.ml	# www.point.ml
-.mm	NONE		# www.nic.mm
+.ml	whois.nic.ml
+.mm	whois.registry.gov.mm
 .mn	whois.nic.mn
-.mo	WEB http://www.monic.mo/	# whois.monic.mo is restricted
+.mo	WEB https://www.monic.mo/monic/faces/whois	# whois.monic.mo is restricted
 .mp	NONE		# get.mp
 .mq	whois.mediaserv.net
 .mr	whois.nic.mr
 .ms	whois.nic.ms
-.mt	WEB https://www.nic.org.mt/dotmt/ # whois.nic.org.mt is restricted
-.mu	whois.nic.mu
+.mt	whois.nic.org.mt
+.mu	whois.tld.mu
 .mv	NONE		# NIC? www.dhiraagu.com.mv
 .mw	whois.nic.mw
 .mx	whois.mx
@@ -233,42 +241,50 @@
 .ne	NONE		# NIC? http://www.intnet.ne
 .nf	whois.nic.nf
 .ng	whois.nic.net.ng
-.ni	WEB http://www.nic.ni/
+.ni	WEB https://www.nic.ni/
 .nl	whois.domain-registry.nl
 .no	whois.norid.no
-.np	WEB http://register.mos.com.np/np-whois-lookup
-.nr	WEB http://www.cenpac.net.nr/dns/whois.html
+.np	WEB https://register.com.np/whois-lookup
+.nr	WEB https://www.cenpac.net.nr/dns/whois.html
 .nu	whois.iis.nu
-.nz	whois.srs.net.nz
+.nz	whois.irs.net.nz
 .om	whois.registry.om
-.pa	WEB http://www.nic.pa/
+.pa	WEB http://www.nic.pa/en
 .pe	kero.yachay.pe
 .pf	whois.registry.pf
-.pg	NONE	# http://www.unitech.ac.pg/
-.edu.ph	WEB http://services.ph.net/dns/query.pl
+.pg	whois.nic.pg	# https://www.unitech.ac.pg/icts-dns/
+.edu.ph	WEB https://services.ph.net/dnshosting/dnshostingquery.pl
 .gov.ph	NONE	# http://dns.gov.ph/
 .ph	WEB https://whois.dot.ph/
-.pk	WEB http://www.pknic.net.pk/
+.pk	whois.pknic.net.pk
 .co.pl	whois.co.pl	# "unofficial" SLD
 .pl	whois.dns.pl
 .pm	whois.nic.pm
-.pn	WEB http://www.pitcairn.pn/PnRegistry/
-.pr	whois.afilias-srs.net
-.ps	whois.pnina.ps
+.pn	WEB https://www.nic.pn/
+.pr	RECURSIVE whois.nic.pr		# whois.identitydigital.services
+.ps	WEB https://www.pnina.ps/
 .pt	whois.dns.pt
 .pw	whois.nic.pw
-.py	WEB http://www.nic.py/consulta-datos.php
+.py	WEB https://www.nic.py/consultdompy.php
 .qa	whois.registry.qa
 .re	whois.nic.re
 .ro	whois.rotld.ro
 .rs	whois.rnids.rs
+.ac.ru	whois.free.net
 .edu.ru	whois.informika.ru
+.com.ru	whois.flexireg.net
+.msk.ru	whois.flexireg.net
+.net.ru	whois.nic.net.ru
+.nov.ru	whois.flexireg.net
+.org.ru	whois.nic.net.ru
+.pp.ru	whois.nic.net.ru
+.spb.ru	whois.flexireg.net
 .ru	whois.tcinet.ru
 .rw	whois.ricta.org.rw	# http://www.ricta.org.rw/
 .sa	whois.nic.net.sa
 .sb	whois.nic.net.sb
-.sc	whois2.afilias-grs.net		# www.nic.sc
-.sd	NONE		# http://wwe.domains.sd/
+.sc	whois.nic.sc
+.sd	whois.nic.sd
 .se	whois.iis.se
 .sg	whois.sgnic.sg
 .sh	whois.nic.sh
@@ -279,11 +295,14 @@
 .sm	whois.nic.sm
 .sn	whois.nic.sn
 .so	whois.nic.so
-.sr	NONE		# www.register.sr
+.sr	whois.sr	# https://isp.datasur.sr/
 .ss	whois.nic.ss
 .st	whois.nic.st
+.msk.su	whois.flexireg.net
+.nov.su	whois.flexireg.net
+.spb.su	whois.flexireg.net
 .su	whois.tcinet.ru
-.sv	WEB http://www.svnet.org.sv/
+.sv	WEB https://svnet.sv/
 .sx	whois.sx
 .sy	whois.tld.sy
 .sz	NONE		# http://www.sispa.org.sz/
@@ -297,10 +316,10 @@
 .tl	whois.nic.tl
 .tm	whois.nic.tm
 .tn	whois.ati.tn
-.to	whois.tonic.to
-.tr	whois.nic.tr
-.tt	WEB http://www.nic.tt/cgi-bin/search.pl
-.tv	VERISIGN tvwhois.verisign-grs.com
+.to	whois.tonicregistry.to
+.tr	whois.trabis.gov.tr
+.tt	WEB https://www.nic.tt/cgi-bin/search.pl
+.tv	RECURSIVE whois.nic.tv
 .tw	whois.twnic.net.tw
 .tz	whois.tznic.or.tz
 .biz.ua	whois.biz.ua
@@ -308,103 +327,104 @@
 .pp.ua	whois.pp.ua
 .ua	whois.ua
 .ug	whois.co.ug
-.ac.uk	whois.ja.net
-.bl.uk	NONE
-.british-library.uk NONE
-.gov.uk	whois.ja.net
-.icnet.uk NONE
-.jet.uk	NONE
+.ac.uk	whois.nic.ac.uk
+.gov.uk	whois.gov.uk
+.mil.uk	NONE
 .mod.uk	NONE
 .nhs.uk	NONE
-.nls.uk	NONE
 .parliament.uk NONE
-.police.uk NONE
 .uk	whois.nic.uk
 #.um
 .fed.us	whois.nic.gov
 .us	whois.nic.us
-.com.uy	WEB https://nic.com.uy/public/consulta-whois/acceder.action
-.uy	whois.nic.org.uy
+.com.uy	WEB https://nic.com.uy/consulta-whois
+.gub.uy	WEB https://www.dominios.gub.uy/
+.mil.uy	WEB https://www.dominios.gub.uy/
+.uy	WEB https://www.nic.uy/
 .uz	whois.cctld.uz
 .va	NONE
-.vc	whois2.afilias-grs.net
+.vc	RECURSIVE whois.identitydigital.services
 .ve	whois.nic.ve
 .vg	whois.nic.vg
-.vi	WEB https://secure.nic.vi/whois-lookup/
+.vi	whois.nic.vi
 .vn	WEB http://www.vnnic.vn/en
-.vu	vunic.vu
+.vu	whois.dnrs.vu
 .wf	whois.nic.wf
 .ws	whois.website.ws
-.ye	NONE		# NIC? http://www.y.net.ye/services/domain_name.htm
+.ye	whois.y.net.ye
 .yt	whois.nic.yt
 .ac.za	whois.ac.za
-.alt.za	whois.alt.za
+.alt.za	WEB https://whois.alt.za/
 .co.za	whois.registry.net.za
+.edu.za	WEB https://whois.edu.za/
 .gov.za	whois.gov.za
 .net.za	net-whois.registry.net.za
 .org.za	org-whois.registry.net.za
 .web.za	web-whois.registry.net.za
-.za	NONE		# http://www.zadna.org.za/content/page/domain-information
+.za	whois.nic.za
 .zm	whois.zicta.zm
 .zw	NONE		# http://www.zispa.co.zw/
 
 # AW means that I had to guess the whois server name, but I was not able
 # to find any registered subdomains to verify it.
-.xn--2scrj9c		whois.registry.in	# India
+.xn--2scrj9c		whois.nixiregistry.in	# India
 .xn--3e0b707e		whois.kr		# Korea, Republic of
-.xn--3hcrj9c		whois.registry.in	# India
-.xn--45br5cyl		whois.registry.in	# India
-.xn--45brj9c		whois.registry.in	# India, Bengali AW
-.xn--54b7fta0cc		NONE			# Bangladesh
+.xn--3hcrj9c		whois.nixiregistry.in	# India
+.xn--45br5cyl		whois.nixiregistry.in	# India
+.xn--45brj9c		whois.nixiregistry.in	# India, Bengali
+.xn--4dbrk0ce		whois.isoc.org.il	# Israel
+.xn--54b7fta0cc		WEB https://bdia.btcl.com.bd/ # Bangladesh
 .xn--80ao21a		whois.nic.kz		# Kazakhstan
 .xn--90a3ac		whois.rnids.rs		# Serbia
 .xn--90ae		whois.imena.bg		# Bulgaria
 .xn--90ais		whois.cctld.by		# Belarus
-.xn--clchc0ea0b2g2a9gcd	whois.sgnic.sg		# Singapore, Tamil
+.xn--clchc0ea0b2g2a9gcd	whois.ta.sgnic.sg	# Singapore, Tamil
 .xn--d1alf		whois.marnet.mk		# Macedonia
-.xn--e1a4c		whois.eu		# European Union, Cyrillic AW
-.xn--fiqs8s		cwhois.cnnic.cn		# China, Simplified Chinese
-.xn--fiqz9s		cwhois.cnnic.cn		# China, Traditional Chinese
-.xn--fpcrj9c3d		whois.registry.in	# India, Telugu AW
+.xn--e1a4c		whois.eu		# European Union, Cyrillic
+.xn--fiqs8s		whois.cnnic.cn		# China, Simplified Chinese
+.xn--fiqz9s		whois.cnnic.cn		# China, Traditional Chinese
+.xn--fpcrj9c3d		whois.nixiregistry.in	# India, Telugu
 .xn--fzc2c9e2c		whois.nic.lk		# Sri Lanka, Sinhala
-.xn--gecrj9c		whois.registry.in	# India, Gujarati AW
-.xn--h2breg3eve		whois.registry.in	# India
-.xn--h2brj9c8c		whois.registry.in	# India
-.xn--h2brj9c		whois.registry.in	# India, Hindi AW
+.xn--gecrj9c		whois.nixiregistry.in	# India, Gujarati
+.xn--h2breg3eve		whois.nixiregistry.in	# India
+.xn--h2brj9c8c		whois.nixiregistry.in	# India
+.xn--h2brj9c		whois.nixiregistry.in	# India, Hindi
 .xn--j1amh		whois.dotukr.com	# Ukraine
 .xn--j6w193g		whois.hkirc.hk		# Hong Kong
 .xn--kprw13d		whois.twnic.net.tw	# Taiwan, Simplified Chinese
 .xn--kpry57d		whois.twnic.net.tw	# Taiwan, Traditional Chinese
-.xn--l1acc		NONE			# Mongolia
+.xn--l1acc		whois.mn		# Mongolia
 .xn--lgbbat1ad8j	whois.nic.dz		# Algeria
 .xn--mgb9awbf		whois.registry.om	# Oman
 .xn--mgba3a4f16a	whois.nic.ir		# Iran
 .xn--mgbaam7a8h		whois.aeda.net.ae	# United Arab Emirates
 .xn--mgbah1a3hjkrd	whois.nic.mr		# Mauritania
 .xn--mgbai9azgqp6j	NONE			# Pakistan
-.xn--mgbayh7gpa		WEB http://idn.jo/whois_a.aspx	# Jordan
-.xn--mgbbh1a71e		whois.registry.in	# India, Urdu AW
-.xn--mgbbh1a		whois.registry.in	# India
+.xn--mgbayh7gpa		WEB https://www.domain.jo/FirstPageen.aspx # Jordan
+.xn--mgbbh1a71e		whois.nixiregistry.in	# India, Urdu
+.xn--mgbbh1a		whois.nixiregistry.in	# India
 .xn--mgbc0a9azcg	NONE			# Morocco
+.xn--mgbcpq6gpa1a	NONE			# Bahrain
 .xn--mgberp4a5d4ar	whois.nic.net.sa	# Saudi Arabia
-.xn--mgbgu82a		whois.registry.in	# India
+.xn--mgbgu82a		whois.nixiregistry.in	# India
 .xn--mgbpl2fh		NONE			# Sudan
 .xn--mgbtx2b		whois.cmc.iq		# Iraq
 .xn--mgbx4cd0ab		whois.mynic.my		# Malaysia AW
-.xn--mix891f		WEB http://www.monic.mo/ # Macao
-.xn--node		whois.itdc.ge		# Georgia
+.xn--mix891f		WEB https://www.monic.mo/monic/faces/whois # Macao
+.xn--node		WEB http://რეგისტრაცია.გე/	# Georgia
 .xn--o3cw4h		whois.thnic.co.th	# Thailand
 .xn--ogbpf8fl		whois.tld.sy		# Syria
 .xn--p1ai		whois.tcinet.ru		# Russian Federation
-.xn--pgbs0dh		NONE			# Tunisia
+.xn--pgbs0dh		whois.ati.tn		# Tunisia
+.xn--q7ce6a		whois.nic.la		# Lao
 .xn--qxa6a		whois.eu		# European Union, Greek
-.xn--qxam		WEB https://grweb.ics.forth.gr/public/whois.jsp?lang=en # Greece AW
-.xn--rvc1e0am3e		whois.registry.in	# India
-.xn--s9brj9c		whois.registry.in	# India, Punjabi AW
+.xn--qxam		WEB https://grweb.ics.forth.gr/public/whois?lang=en # Greece
+.xn--rvc1e0am3e		whois.nixiregistry.in	# India
+.xn--s9brj9c		whois.nixiregistry.in	# India, Punjabi
 .xn--wgbh1c		whois.dotmasr.eg	# Egypt
 .xn--wgbl6a		whois.registry.qa	# Qatar
 .xn--xkc2al3hye2a	whois.nic.lk		# Sri Lanka, Tamil
-.xn--xkc2dl3a5ee0h	whois.registry.in	# India, Tamil AW
+.xn--xkc2dl3a5ee0h	whois.nixiregistry.in	# India, Tamil
 .xn--y9a3aq		whois.amnic.net		# Armenia
-.xn--yfro4i67o		whois.sgnic.sg		# Singapore, Chinese
-.xn--ygbi2ammx		whois.pnina.ps		# Palestinian Territory
+.xn--yfro4i67o		whois.zh.sgnic.sg	# Singapore, Chinese
+.xn--ygbi2ammx		NONE			# Palestinian Territory
