@@ -15,7 +15,7 @@ description:         Provides a simple client to return WHOIS information about
 
 category:            Network
 build-type:          Simple
-cabal-version:       >=2.0
+cabal-version:       2.0
 stability:           experimental, may change (open to suggestions!)
 
 library
@@ -46,4 +46,4 @@ test-suite whois-test
 
 source-repository head
   type:     git
-  location: git://github.com/relrod/whois-hs.git
+  location: https://github.com/relrod/whois-hs.git

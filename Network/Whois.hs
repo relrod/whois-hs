@@ -3,6 +3,12 @@
 {-# LANGUAGE TemplateHaskell #-}
 {-# LANGUAGE ViewPatterns #-}
 
+-- |
+-- Module      : Network.Whois
+-- Description : A simple WHOIS client library.
+--
+-- Provides WHOIS lookups for domain names and IP addresses, following a
+-- referral server when one is returned.
 module Network.Whois
   ( WhoisError (..)
   , WhoisServer (..)
@@ -58,13 +64,13 @@ data WhoisError =
     -- recognizable TLD from which to derive a WHOIS server.
     UnknownWhoisServer
     -- | The input 'HostName' has a TLD which is known not to have a WHOIS
-    -- server. (Marked 'NONE' in 'tld_serv_list'.)
+    -- server. (Marked @NONE@ in @tld_serv_list@.)
   | NoWhoisServer
     -- | The input 'HostName' has a TLD which only allows WHOIS via a web
-    -- service (marked 'WEB' in 'tld_serv_list').
+    -- service (marked @WEB@ in @tld_serv_list@).
   | WebOnlyWhoisServer Text
     -- | The input 'HostName' has a network protocol that is not supported
-    -- in this client library. See 'isUnsupported'.
+    -- in this client library. See @isUnsupported@.
   | UnsupportedWhoisServer
     -- | The input 'HostName' is an invalid network address.
   | InvalidAddress
@@ -210,7 +216,7 @@ getReferralServer x =
       any (`T.isInfixOf` T.toLower m) ["referralserver: ", "whois server: "]
     afterColon y = T.drop 2 $ snd $ T.breakOn ": " y
 
--- | Parse referral server into a 'WhoisServer'.
+-- | Parse referral server into a @WhoisServer@.
 parseReferralServer :: Text -> Maybe WhoisServer
 parseReferralServer = fromParts . T.splitOn ":" . removePrefix
     where
@@ -223,7 +229,7 @@ parseReferralServer = fromParts . T.splitOn ":" . removePrefix
       -- Drop the "whois://" prefix returned in ARIN's ReferralServer fields
       removePrefix = T.takeWhileEnd (/= '/')
 
--- | Determine what 'WhoisServer' to query based on the domain or IP address.
+-- | Determine what @WhoisServer@ to query based on the domain or IP address.
 whoisServerFor :: Text -> Either WhoisError WhoisServer
 whoisServerFor (T.unpack . T.toLower -> hostName)
   | isIPAddress hostName = pure arinWhoisServer
@@ -250,8 +256,8 @@ newTLDWhoisServer :: String -> WhoisServer
 newTLDWhoisServer suffix = WhoisServer ("whois.nic" <> suffix) defaultWhoisPort ""
 
 -- | When querying the Verisign gTLDs (e.g. .com, .net...) thin registry
--- servers for a domain the program will automatically prepend the 'domain'
--- keyword to only show domain records. The 'nameserver' or 'registrar'
+-- servers for a domain the program will automatically prepend the @domain@
+-- keyword to only show domain records. The @nameserver@ or @registrar@
 -- keywords must be used to show other kinds of records.
 --
 -- See ICANN's WHOIS specification:
@@ -259,7 +265,7 @@ newTLDWhoisServer suffix = WhoisServer ("whois.nic" <> suffix) defaultWhoisPort 
 verisignWhoisServer :: HostName -> WhoisServer
 verisignWhoisServer ws = WhoisServer ws defaultWhoisPort "domain "
 
--- | Construct a 'WhoisServer' with 'defaultWhoisPort' and
+-- | Construct a @WhoisServer@ with 'defaultWhoisPort' and
 -- 'withDefaultQuery'.
 whoisServer :: HostName -> WhoisServer
 whoisServer hostName =
@@ -314,8 +320,8 @@ tldServList =
       [tld, ws] -> [(tld, Right (whoisServer ws))]
       tld : _ -> [(tld, Left UnsupportedWhoisServer)]
 
--- | Determine if a string in 'tld_serv_list' indicates a special protocol.
--- In the 'whois' program these have their own network client handlers not
+-- | Determine if a string in @tld_serv_list@ indicates a special protocol.
+-- In the @whois@ program these have their own network client handlers not
 -- yet supported in this library.
 isUnsupported :: String -> Bool
 isUnsupported = (`elem` ["AFILIAS", "ARPA", "IP6"])
@@ -342,7 +348,7 @@ isDomainName = all validLabel . splitOn "."
 
 -- | Splits on any number of single separators
 --
--- 'splitOn ".-" "a.b-c.d" == ["a","b","c","d"]'
+-- @splitOn ".-" "a.b-c.d" == ["a","b","c","d"]@
 splitOn :: Eq a => [a] -> [a] -> [[a]]
 splitOn _sep [] = []
 splitOn seps xs = case span (`notElem` seps) xs of
